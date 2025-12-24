@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Student - Student Management System</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="container navbar-content">
+            <a href="/" class="navbar-brand">
+                📚 Student Management
+            </a>
+            <ul class="navbar-nav">
+                <li><a href="/" class="nav-link">Dashboard</a></li>
+                <li><a href="/students" class="nav-link">Students</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="container mt-4">
+        <div class="card" style="max-width: 800px; margin: 0 auto;">
+            <div class="card-header">
+                <h2 class="card-title">Add New Student</h2>
+            </div>
+            <div class="card-body">
+                <div id="alertContainer"></div>
+
+                <form id="addStudentForm">
+                    <div class="form-group">
+                        <label for="firstName">First Name *</label>
+                        <input type="text" id="firstName" name="firstName" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="lastName">Last Name *</label>
+                        <input type="text" id="lastName" name="lastName" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="email">Email *</label>
+                        <input type="email" id="email" name="email" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="age">Age *</label>
+                        <input type="number" id="age" name="age" min="17" max="100" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="major">Major (Jurusan) *</label>
+                        <input type="text" id="major" name="major" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="gpa">GPA *</label>
+                        <input type="number" id="gpa" name="gpa" min="0" max="4" step="0.01" required>
+                        <small style="color: var(--gray); display: block; margin-top: 0.25rem;">
+                            Enter GPA between 0.00 and 4.00
+                        </small>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="isActive" name="isActive" checked>
+                            <label for="isActive" style="margin-bottom: 0;">Active Student</label>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-2 mt-3">
+                        <button type="submit" class="btn btn-primary">
+                            ✅ Save Student
+                        </button>
+                        <a href="/students" class="btn btn-outline">
+                            ❌ Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <script src="/static/js/app.js"></script>
+    <script>
+        const form = document.getElementById('addStudentForm');
+        const alertContainer = document.getElementById('alertContainer');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            // Get form data
+            const formData = new FormData(form);
+            const studentData = {
+                firstName: formData.get('firstName'),
+                lastName: formData.get('lastName'),
+                email: formData.get('email'),
+                age: parseInt(formData.get('age')),
+                major: formData.get('major'),
+                gpa: parseFloat(formData.get('gpa')),
+                isActive: formData.get('isActive') === 'on'
+            };
+
+            // Validate
+            if (!studentData.firstName || !studentData.lastName || !studentData.email) {
+                showAlert('Please fill in all required fields', 'error');
+                return;
+            }
+
+            if (studentData.age < 17 || studentData.age > 100) {
+                showAlert('Age must be between 17 and 100', 'error');
+                return;
+            }
+
+            if (studentData.gpa < 0 || studentData.gpa > 4) {
+                showAlert('GPA must be between 0.00 and 4.00', 'error');
+                return;
+            }
+
+            try {
+                await createStudent(studentData);
+                showAlert('Student added successfully!', 'success');
+                
+                // Redirect after 1 second
+                setTimeout(() => {
+                    window.location.href = '/students';
+                }, 1000);
+            } catch (error) {
+                showAlert('Failed to add student. Please try again.', 'error');
+            }
+        });
+
+        function showAlert(message, type) {
+            alertContainer.innerHTML = `
+                <div class="alert alert-${type}">
+                    ${message}
+                </div>
+            `;
+            
+            setTimeout(() => {
+                alertContainer.innerHTML = '';
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Student Management System</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="container navbar-content">
+            <a href="/" class="navbar-brand">
+                📚 Student Management
+            </a>
+            <ul class="navbar-nav">
+                <li><a href="/" class="nav-link active">Dashboard</a></li>
+                <li><a href="/students" class="nav-link">Students</a></li>
+                <li><a href="/logs" class="nav-link">Activity Logs</a></li>
+                <li><a href="/students/add" class="btn btn-primary btn-sm">+ Add Student</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="container hero-content">
+            <h1>Student Management System</h1>
+            <p>Kelola data mahasiswa dengan mudah dan efisien</p>
+        </div>
+    </section>
+
+    <!-- Main Content -->
+    <main class="container">
+        <!-- Statistics Cards -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon">👥</div>
+                <div class="stat-value" id="totalStudents">0</div>
+                <div class="stat-label">Total Students</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">✅</div>
+                <div class="stat-value" id="activeStudents">0</div>
+                <div class="stat-label">Active Students</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">📊</div>
+                <div class="stat-value" id="averageGPA">0.00</div>
+                <div class="stat-label">Average GPA</div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h2 class="card-title">Quick Actions</h2>
+            </div>
+            <div class="card-body">
+                <div class="flex gap-2">
+                    <a href="/students" class="btn btn-primary">
+                        📋 View All Students
+                    </a>
+                    <a href="/students/add" class="btn btn-secondary">
+                        ➕ Add New Student
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Students -->
+        <div class="card mt-4 mb-4">
+            <div class="card-header">
+                <h2 class="card-title">Recent Students</h2>
+                <a href="/students" class="btn btn-outline btn-sm">View All</a>
+            </div>
+            <div class="card-body">
+                <div id="recentStudents">
+                    <div class="spinner"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="/static/js/app.js"></script>
+    <script>
+        // Load statistics
+        async function loadStats() {
+            try {
+                const stats = await fetchStats();
+                document.getElementById('totalStudents').textContent = stats.totalStudents;
+                document.getElementById('activeStudents').textContent = stats.activeStudents;
+                document.getElementById('averageGPA').textContent = stats.averageGPA.toFixed(2);
+            } catch (error) {
+                console.error('Error loading stats:', error);
+            }
+        }
+
+        // Load recent students
+        async function loadRecentStudents() {
+            try {
+                const students = await fetchStudents();
+                const recentStudents = students.slice(0, 5); // Get first 5 students
+                
+                const container = document.getElementById('recentStudents');
+                
+                if (recentStudents.length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-state-icon">📭</div>
+                            <div class="empty-state-text">No students yet</div>
+                            <a href="/students/add" class="btn btn-primary">Add Your First Student</a>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                container.innerHTML = `
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Major</th>
+                                <th>GPA</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${recentStudents.map(student => `
+                                <tr>
+                                    <td><strong>${student.firstName} ${student.lastName}</strong></td>
+                                    <td>${student.email}</td>
+                                    <td>${student.major}</td>
+                                    <td>${student.gpa.toFixed(2)}</td>
+                                    <td>
+                                        <span class="badge ${student.isActive ? 'badge-success' : 'badge-danger'}">
+                                            ${student.isActive ? 'Active' : 'Inactive'}
+                                        </span>
+                                    </td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                `;
+            } catch (error) {
+                console.error('Error loading recent students:', error);
+                document.getElementById('recentStudents').innerHTML = `
+                    <div class="alert alert-error">
+                        Failed to load students. Please try again.
+                    </div>
+                `;
+            }
+        }
+
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', () => {
+            loadStats();
+            loadRecentStudents();
+        });
+    </script>
+</body>
+</html>

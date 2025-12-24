@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Student - Student Management System</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="container navbar-content">
+            <a href="/" class="navbar-brand">
+                📚 Student Management
+            </a>
+            <ul class="navbar-nav">
+                <li><a href="/" class="nav-link">Dashboard</a></li>
+                <li><a href="/students" class="nav-link">Students</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="container mt-4">
+        <div class="card" style="max-width: 800px; margin: 0 auto;">
+            <div class="card-header">
+                <h2 class="card-title">Edit Student</h2>
+            </div>
+            <div class="card-body">
+                <div id="alertContainer"></div>
+                <div id="formContainer">
+                    <div class="spinner"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="/static/js/app.js"></script>
+    <script>
+        let studentId;
+
+        // Get student ID from URL
+        const urlParams = new URLSearchParams(window.location.search);
+        studentId = parseInt(urlParams.get('id'));
+
+        if (!studentId) {
+            showAlert('Invalid student ID', 'error');
+            setTimeout(() => window.location.href = '/students', 2000);
+        }
+
+        // Load student data
+        async function loadStudent() {
+            try {
+                const student = await fetchStudent(studentId);
+                displayForm(student);
+            } catch (error) {
+                showAlert('Failed to load student data', 'error');
+                setTimeout(() => window.location.href = '/students', 2000);
+            }
+        }
+
+        // Display form with student data
+        function displayForm(student) {
+            const formContainer = document.getElementById('formContainer');
+            formContainer.innerHTML = `
+                <form id="editStudentForm">
+                    <div class="form-group">
+                        <label for="firstName">First Name *</label>
+                        <input type="text" id="firstName" name="firstName" value="${student.firstName}" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="lastName">Last Name *</label>
+                        <input type="text" id="lastName" name="lastName" value="${student.lastName}" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="email">Email *</label>
+                        <input type="email" id="email" name="email" value="${student.email}" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="age">Age *</label>
+                        <input type="number" id="age" name="age" min="17" max="100" value="${student.age}" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="major">Major (Jurusan) *</label>
+                        <input type="text" id="major" name="major" value="${student.major}" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="gpa">GPA *</label>
+                        <input type="number" id="gpa" name="gpa" min="0" max="4" step="0.01" value="${student.gpa}" required>
+                        <small style="color: var(--gray); display: block; margin-top: 0.25rem;">
+                            Enter GPA between 0.00 and 4.00
+                        </small>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="isActive" name="isActive" ${student.isActive ? 'checked' : ''}>
+                            <label for="isActive" style="margin-bottom: 0;">Active Student</label>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-2 mt-3">
+                        <button type="submit" class="btn btn-primary">
+                            ✅ Update Student
+                        </button>
+                        <a href="/students" class="btn btn-outline">
+                            ❌ Cancel
+                        </a>
+                        <button type="button" onclick="deleteCurrentStudent()" class="btn btn-danger" style="margin-left: auto;">
+                            🗑️ Delete Student
+                        </button>
+                    </div>
+                </form>
+            `;
+
+            // Add form submit handler
+            const form = document.getElementById('editStudentForm');
+            form.addEventListener('submit', handleSubmit);
+        }
+
+        // Handle form submission
+        async function handleSubmit(e) {
+            e.preventDefault();
+
+            const formData = new FormData(e.target);
+            const studentData = {
+                firstName: formData.get('firstName'),
+                lastName: formData.get('lastName'),
+                email: formData.get('email'),
+                age: parseInt(formData.get('age')),
+                major: formData.get('major'),
+                gpa: parseFloat(formData.get('gpa')),
+                isActive: formData.get('isActive') === 'on'
+            };
+
+            // Validate
+            if (!studentData.firstName || !studentData.lastName || !studentData.email) {
+                showAlert('Please fill in all required fields', 'error');
+                return;
+            }
+
+            if (studentData.age < 17 || studentData.age > 100) {
+                showAlert('Age must be between 17 and 100', 'error');
+                return;
+            }
+
+            if (studentData.gpa < 0 || studentData.gpa > 4) {
+                showAlert('GPA must be between 0.00 and 4.00', 'error');
+                return;
+            }
+
+            try {
+                await updateStudent(studentId, studentData);
+                showAlert('Student updated successfully!', 'success');
+                
+                setTimeout(() => {
+                    window.location.href = '/students';
+                }, 1000);
+            } catch (error) {
+                showAlert('Failed to update student. Please try again.', 'error');
+            }
+        }
+
+        // Delete current student
+        async function deleteCurrentStudent() {
+            if (!confirm('Are you sure you want to delete this student? This action cannot be undone.')) {
+                return;
+            }
+
+            try {
+                await removeStudent(studentId);
+                showAlert('Student deleted successfully!', 'success');
+                
+                setTimeout(() => {
+                    window.location.href = '/students';
+                }, 1000);
+            } catch (error) {
+                showAlert('Failed to delete student. Please try again.', 'error');
+            }
+        }
+
+        function showAlert(message, type) {
+            const alertContainer = document.getElementById('alertContainer');
+            alertContainer.innerHTML = `
+                <div class="alert alert-${type}">
+                    ${message}
+                </div>
+            `;
+            
+            setTimeout(() => {
+                alertContainer.innerHTML = '';
+            }, 3000);
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', loadStudent);
+    </script>
+</body>
+</html>
